@@ -38,10 +38,11 @@ function home(){
     <p class="sub">Tus amigos te lanzan fuegos con mensajes secretos. Solo tú los ves.</p>
     <div class="countdown"><div><strong id="cdD">00</strong><span>días</span></div><div><strong id="cdH">00</strong><span>horas</span></div><div><strong id="cdM">00</strong><span>min</span></div><div><strong id="cdS">00</strong><span>seg</span></div></div>
     <button class="primary" id="goCreate" style="margin-top:20px">Crear mi cielo <span>→</span></button>
-    ${mine?`<a class="textlink" href="#/mensajes/${esc(mine.code)}">✉ Leer mis mensajes</a>`:""}
+    ${mine?`<a class="textlink" id="inboxLink" href="#/mensajes/${esc(mine.code)}">✉ Leer mis mensajes</a>`:""}
   </section>`;
   const tick=()=>{const diff=new Date(2027,0,1)-Date.now();const sec=Math.max(0,Math.floor(diff/1000));const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=String(v).padStart(2,"0")};set("cdD",Math.floor(sec/86400));set("cdH",Math.floor(sec%86400/3600));set("cdM",Math.floor(sec%3600/60));set("cdS",sec%60)};tick();setInterval(tick,1000);
   document.getElementById("goCreate").onclick=create;
+  if(mine&&mine.owner_key){rpc("get_inbox",{p_code:mine.code,p_owner_key:mine.owner_key}).then(d=>{const n=(d.messages||[]).length;const el=document.getElementById("inboxLink");if(el&&n)el.textContent=`✉ Tienes ${n} mensaje${n===1?"":"s"} en tu cielo`}).catch(()=>{})}
 }
 function create(){
   let sky="sierra";
@@ -78,12 +79,14 @@ function ready(code,name,sky){
     <div class="story"><canvas id="storyCanvas" width="1080" height="1920"></canvas></div>
     <button class="primary" id="copyLink">⧉ Copiar mi link</button>
     <button class="ghost" id="saveImg">⬇ Guardar imagen</button>
+    <button class="ghost" id="shareLink">↗ Compartir mi link</button>
     <a class="btn ghost" href="#/mensajes/${esc(code)}">✉ Leer mis mensajes</a>
     <button class="ghost" id="copyKey">🔑 Mi llave secreta</button>
     <p class="small">Guarda tu llave secreta en tus notas. No la compartas: con ella se leen tus mensajes.</p>
   </section>`;
   drawStory(name,sky);
   document.getElementById("copyLink").onclick=async()=>{await navigator.clipboard.writeText(link);showToast("Link copiado ✨ Pégalo en tu historia")};
+  document.getElementById("shareLink").onclick=async()=>{if(navigator.share){try{await navigator.share({title:"Mi cielo de Año Nuevo",text:"Lánzame un fuego 🎆 Tu mensaje solo lo veré yo.",url:link})}catch(e){}}else{await navigator.clipboard.writeText(link);showToast("Link copiado ✨")}};
   document.getElementById("copyKey").onclick=async()=>{await navigator.clipboard.writeText((myProfile()||{}).owner_key||"");showToast("Llave copiada 🔑 Guárdala en tus notas")};
   document.getElementById("saveImg").onclick=()=>{
     const a=document.createElement("a");a.download="mi-cielo-2027.png";a.href=document.getElementById("storyCanvas").toDataURL("image/png");a.click();showToast("Imagen guardada 🎆 Súbela a tu historia");
@@ -192,7 +195,7 @@ function colorHex(name){const found=colors.find(c=>c[0]===name);return found?fou
 function resize(){W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);canvas.width=W*d;canvas.height=H*d;canvas.style.width=W+"px";canvas.style.height=H+"px";ctx.setTransform(d,0,0,d,0,0);stars=Array.from({length:150},()=>({x:Math.random()*W,y:Math.random()*H*.9,r:Math.random()*1.4+.3,p:Math.random()*6.28}))}
 function launchColor(color,shape){rockets.push({x:W*(.15+Math.random()*.7),y:H+10,ty:H*(.15+Math.random()*.35),vy:-(H*.014+Math.random()*3),color:color||colors[Math.floor(Math.random()*colors.length)][1],shape:shape||"esfera",trail:[]})}
 function finale(n){for(let i=0;i<n;i++)setTimeout(()=>launchColor(),i*180)}
-function explode(x,y,color,shape){flashes.push({x,y,r:10,life:1,color});const n=170;for(let i=0;i<n;i++){const a=Math.PI*2*i/n;let vx,vy,decay=.009+Math.random()*.01;
+function explode(x,y,color,shape){if(audioCtx)pop();flashes.push({x,y,r:10,life:1,color});const n=170;for(let i=0;i<n;i++){const a=Math.PI*2*i/n;let vx,vy,decay=.009+Math.random()*.01;
 if(shape==="corazon"){const t=a;vx=16*Math.pow(Math.sin(t),3)*.22;vy=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*.22}
 else if(shape==="anillo"){vx=Math.cos(a)*4.4;vy=Math.sin(a)*4.4}
 else if(shape==="estrella"){const sp=(i%2?2.2:5.2);vx=Math.cos(a)*sp;vy=Math.sin(a)*sp}
@@ -205,6 +208,12 @@ rockets=rockets.filter(r=>{r.trail.push([r.x,r.y]);if(r.trail.length>13)r.trail.
 ctx.globalCompositeOperation='lighter';flashes=flashes.filter(f=>{f.r+=9;f.life-=.06;if(f.life<=0)return false;const g=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r);g.addColorStop(0,f.color);g.addColorStop(1,'transparent');ctx.globalAlpha=f.life*.35;ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.29);ctx.fill();ctx.globalAlpha=1;return true});particles=particles.filter(p=>{const px=p.x,py=p.y;p.vx*=.986;p.vy=p.vy*.986+.045;p.x+=p.vx;p.y+=p.vy;p.life-=p.decay;if(p.life<=0)return false;ctx.beginPath();ctx.moveTo(px-p.vx*2.4,py-p.vy*2.4);ctx.lineTo(p.x,p.y);ctx.strokeStyle=p.color;ctx.lineWidth=p.size;ctx.lineCap='round';ctx.globalAlpha=Math.max(0,p.life)*(Math.random()<.12?.25:1);ctx.shadowBlur=14;ctx.shadowColor=p.color;ctx.stroke();ctx.globalAlpha=1;ctx.shadowBlur=0;return true});ctx.globalCompositeOperation='source-over';
 if(Math.random()<.016)launchColor();requestAnimationFrame(draw)}
 addEventListener("resize",resize);resize();requestAnimationFrame(draw);setTimeout(()=>finale(9),400);
-document.addEventListener("pointerdown",e=>{if(!e.target.closest("button,a,input,textarea,select"))launchColor()});
+let audioCtx=null,soundOn=true;
+const soundBtn=document.createElement("button");soundBtn.textContent="🔊";soundBtn.setAttribute("aria-label","Sonido");
+soundBtn.style.cssText="position:fixed;top:14px;right:14px;z-index:8;width:48px;height:48px;min-height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(2,6,23,.45);color:#fff;font-size:1.15rem;backdrop-filter:blur(8px)";
+document.body.appendChild(soundBtn);
+soundBtn.onclick=()=>{soundOn=!soundOn;soundBtn.textContent=soundOn?"🔊":"🔇";if(soundOn)pop()};
+function pop(){if(!soundOn)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const t=audioCtx.currentTime;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.setValueAtTime(160+Math.random()*120,t);o.frequency.exponentialRampToValueAtTime(45,t+.35);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+.42)}catch(e){}}
+document.addEventListener("pointerdown",e=>{if(audioCtx===null&&soundOn)pop();if(!e.target.closest("button,a,input,textarea,select"))launchColor()});
 route();
 })();
