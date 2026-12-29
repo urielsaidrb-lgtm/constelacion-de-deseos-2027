@@ -6,10 +6,11 @@ const SUPABASE_ANON_KEY = "sb_publishable_JdphIcbHW4YiqJG4UESacA_HUG_xLFh";
 
 const app = document.getElementById("app");
 const tint=document.createElement("div");tint.style.cssText="position:fixed;inset:0;z-index:0;pointer-events:none;transition:background 1s";document.body.appendChild(tint);
-function applySky(sky){const t={medianoche:"rgba(8,30,90,.10)",violeta:"rgba(109,40,217,.28)",aurora:"rgba(16,185,129,.20)",dorado:"rgba(245,158,11,.20)"};tint.style.background=`radial-gradient(circle at 50% 20%, ${t[sky]||t.medianoche}, transparent 70%)`}
+const BGS={sierra:"cielo.jpg",ciudad:"ciudad.jpg",mar:"mar.jpg",aurora:"aurora.jpg",medianoche:"cielo.jpg",violeta:"aurora.jpg",dorado:"mar.jpg"};
+function applySky(sky){document.body.style.backgroundImage=`url("${BGS[sky]||"cielo.jpg"}")`;tint.style.background="transparent"}
 const toast = document.getElementById("toast");
 const colors = [["dorado","#facc15","🟡 Dorado"],["rosa","#f472b6","🩷 Rosa"],["azul","#38bdf8","🔵 Azul"],["violeta","#a78bfa","🟣 Violeta"],["verde","#34d399","🟢 Verde"],["rojo","#fb7185","🔴 Rojo"]];
-const shapes = [["esfera","✺ Esfera"],["corazon","♥ Corazón"],["anillo","◎ Anillo"],["palma","🌴 Palma"],["estrella","★ Estrella"],["sauce","☂ Sauce"]];
+const shapes = [["esfera","✺","Esfera"],["corazon","♥","Corazón"],["estrella","★","Estrella"],["anillo","◎","Anillo"],["palma","🌴","Palma"],["sauce","☂","Sauce"]];
 let selectedColor = "dorado", selectedShape = "esfera";
 
 function showToast(msg){toast.textContent=msg;toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),2800)}
@@ -29,35 +30,42 @@ function saveProfile(p){localStorage.setItem("mi-cielo-2027",JSON.stringify(p))}
 function profileLink(code){return `${location.origin}${location.pathname}#/cielo/${code}`}
 
 function home(){
-  applySky("medianoche");
+  applySky("sierra");
   const mine=myProfile();
-  app.innerHTML=`<section class="card">
+  app.innerHTML=`<section class="hero">
     <p class="eyebrow">🎆 Año Nuevo 2027</p>
-    <h1>Constelación<br><span>de Deseos</span></h1>
-    <p>Crea tu cielo, publica tu enlace en Instagram y tus amigos te lanzarán fuegos artificiales con mensajes que <strong>solo tú</strong> podrás leer.</p>
-    <div class="countdown-mini" aria-label="Cuenta regresiva para 2027"><div><strong id="cdD">00</strong><span>días</span></div><div><strong id="cdH">00</strong><span>horas</span></div><div><strong id="cdM">00</strong><span>min</span></div><div><strong id="cdS">00</strong><span>seg</span></div></div>
+    <h1>Tu cielo de<br><span class="gold">Año Nuevo</span></h1>
+    <p class="sub">Tus amigos te lanzan fuegos con mensajes secretos. Solo tú los ves.</p>
+    <div class="countdown"><div><strong id="cdD">00</strong><span>días</span></div><div><strong id="cdH">00</strong><span>horas</span></div><div><strong id="cdM">00</strong><span>min</span></div><div><strong id="cdS">00</strong><span>seg</span></div></div>
+    <button class="primary" id="goCreate" style="margin-top:20px">Crear mi cielo <span>→</span></button>
+    ${mine?`<a class="textlink" href="#/mensajes/${esc(mine.code)}">✉ Leer mis mensajes</a>`:""}
+  </section>`;
+  const tick=()=>{const diff=new Date(2027,0,1)-Date.now();const sec=Math.max(0,Math.floor(diff/1000));const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=String(v).padStart(2,"0")};set("cdD",Math.floor(sec/86400));set("cdH",Math.floor(sec%86400/3600));set("cdM",Math.floor(sec%3600/60));set("cdS",sec%60)};tick();setInterval(tick,1000);
+  document.getElementById("goCreate").onclick=create;
+}
+function create(){
+  let sky="sierra";
+  app.innerHTML=`<section class="card">
+    <h2>Crea tu cielo</h2>
     <form id="createForm">
       <label for="name">Tu nombre</label>
-      <input id="name" maxlength="40" required placeholder="Ej. Uriel" autocomplete="name">
-      <label for="skyName">Tu cielo</label>
-      <select id="skyName"><option value="medianoche">Medianoche azul</option><option value="violeta">Violeta</option><option value="aurora">Aurora</option><option value="dorado">Dorado</option></select>
-      <button class="primary" type="submit">✨ Crear mi cielo</button>
+      <input id="name" maxlength="40" required placeholder="¿Cómo te llamas?" autocomplete="name">
+      <label>Fondo de tu cielo</label>
+      <div class="bgs">${[["sierra","Sierra"],["ciudad","Ciudad"],["mar","Mar"],["aurora","Aurora"]].map(([v,l])=>`<button type="button" class="bg ${v===sky?"selected":""}" data-bg="${v}" style="background-image:url('${BGS[v]}')"><span>${l}</span></button>`).join("")}</div>
+      <button class="primary" type="submit">Crear mi cielo <span>→</span></button>
     </form>
-    ${mine?`<a class="btn ghost" href="#/mensajes/${esc(mine.code)}">Leer mis mensajes</a><a class="btn ghost" href="#/cielo/${esc(mine.code)}">Ver mi cielo</a>`:""}
-    <p class="small">Sin cuenta y sin pagar. Tu llave privada se guarda en este celular.</p>
   </section>`;
-  const tick=()=>{const diff=new Date(2027,0,1)-Date.now();const s=Math.max(0,Math.floor(diff/1000));const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=String(v).padStart(2,"0")};set("cdD",Math.floor(s/86400));set("cdH",Math.floor(s%86400/3600));set("cdM",Math.floor(s%3600/60));set("cdS",s%60)};tick();setInterval(tick,1000);
+  document.querySelectorAll("[data-bg]").forEach(b=>b.onclick=()=>{sky=b.dataset.bg;applySky(sky);document.querySelectorAll("[data-bg]").forEach(x=>x.classList.toggle("selected",x===b))});
   document.getElementById("createForm").addEventListener("submit",async e=>{
     e.preventDefault();
-    const btn=e.target.querySelector("button");btn.disabled=true;btn.textContent="Creando tu cielo…";
+    const btn=e.target.querySelector("[type=submit]");btn.disabled=true;btn.textContent="Creando tu cielo…";
     try{
       const name=document.getElementById("name").value.trim();
-      const sky=document.getElementById("skyName").value;
       const created=await rpc("create_profile",{p_name:name,p_sky:sky});
-      saveProfile({code:created.code,owner_key:created.owner_key,name});
-      ready(created.code,name);
-      finale(8);
-    }catch(err){showToast(err.message);btn.disabled=false;btn.textContent="✨ Crear mi cielo"}
+      saveProfile({code:created.code,owner_key:created.owner_key,name,sky});
+      ready(created.code,name,sky);
+      finale(10);
+    }catch(err){showToast(err.message);btn.disabled=false;btn.textContent="Crear mi cielo →"}
   });
 }
 
@@ -93,15 +101,15 @@ async function profile(code){
   applySky(data.sky);
   const count=(data.fireworks||[]).length;
   app.innerHTML=`<section class="card">
-    <p class="eyebrow">🎆 Constelación de Deseos 2027</p>
-    <h2>Lánzale un fuego a ${esc(data.name)}</h2>
+    <p class="eyebrow">🎆 Mi cielo de Año Nuevo</p>
+    <h2>Lánzale un fuego a <span class="gold">${esc(data.name)}</span></h2>
     <p>Tu mensaje solo lo verá ${esc(data.name)}. Nadie más.</p>
     <p class="count">✨ Ya tiene ${count} fuego${count===1?"":"s"} en su cielo</p>
     <form id="sendForm">
-      <label>Color del fuego</label>
-      <div class="choices" id="colorChoices">${colors.map(([v,,label])=>`<button type="button" class="choice ${v===selectedColor?"selected":""}" data-color="${v}">${label}</button>`).join("")}</div>
-      <label>Forma</label>
-      <div class="choices" id="shapeChoices">${shapes.map(([v,label])=>`<button type="button" class="choice ${v===selectedShape?"selected":""}" data-shape="${v}">${label}</button>`).join("")}</div>
+      <label>Color de tu fuego</label>
+      <div class="orbs" id="colorChoices">${colors.map(([v,hex])=>`<button type="button" aria-label="${v}" class="orb ${v===selectedColor?"selected":""}" data-color="${v}" style="background:radial-gradient(circle at 32% 28%,#fff,${hex} 55%);color:${hex}"></button>`).join("")}</div>
+      <label>Forma de tu fuego</label>
+      <div class="shapes" id="shapeChoices">${shapes.map(([v,icon,label])=>`<button type="button" class="shape ${v===selectedShape?"selected":""}" data-shape="${v}"><b>${icon}</b>${label}</button>`).join("")}</div>
       <label for="message">Tu mensaje secreto</label>
       <textarea id="message" maxlength="280" rows="3" required placeholder="Escríbele algo bonito para su 2027…"></textarea>
       <label for="sender">¿Quién lo manda?</label>
