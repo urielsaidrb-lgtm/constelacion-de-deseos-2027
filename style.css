@@ -47,3 +47,15 @@ button,.btn{min-height:64px;border-radius:999px;padding:16px 24px;font:inherit;f
 .countdown{display:flex;justify-content:center;gap:8px;margin:16px 0 4px}
 .countdown div{min-width:62px;padding:10px 6px;border:1px solid rgba(255,255,255,.25);border-radius:16px;background:rgba(2,6,23,.42);backdrop-filter:blur(8px);text-align:center}
 .countdown strong{display:block;font-size:1.35rem}.countdown span{font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:#fde68a}
+.stage{position:relative;min-height:44svh;display:flex;align-items:center;justify-content:center;text-align:center}
+.msgpop{max-width:92%;padding:22px 24px;border-radius:26px;background:rgba(7,12,34,.72);border:1px solid rgba(246,196,83,.45);backdrop-filter:blur(10px);box-shadow:0 24px 60px rgba(0,0,0,.5);opacity:0;transform:translateY(14px) scale(.96);transition:.45s}
+.msgpop.show{opacity:1;transform:none}
+.msgpop p{font-family:Georgia,serif;font-size:clamp(1.5rem,6.5vw,2.1rem);line-height:1.25;margin:0}
+.msgpop small{display:block;margin-top:12px;color:#fde68a;font-weight:800}
+.boxwrap{margin-top:18px;padding:18px;border-radius:26px;background:linear-gradient(165deg,rgba(10,18,48,.85),rgba(7,12,34,.92));border:1px solid rgba(255,255,255,.16)}
+.boxwrap h3{margin:0 0 4px;font-family:Georgia,serif;font-size:1.4rem}
+.firebox{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.slot{aspect-ratio:1;min-height:0;border-radius:18px;border:1.5px dashed rgba(255,255,255,.25);background:rgba(255,255,255,.03);color:#fff;font-size:1.7rem;padding:0}
+.slot.full{border-style:solid;border-color:rgba(246,196,83,.55);background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.22),rgba(255,255,255,.04) 65%)}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.controls button{min-height:56px;font-size:1rem}

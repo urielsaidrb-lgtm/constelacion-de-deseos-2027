@@ -158,26 +158,55 @@ function sent(name){
 async function inbox(code){
   const mine=myProfile();
   const savedKey=mine&&mine.code===code?mine.owner_key:"";
-  app.innerHTML=`<section class="card">
-    <p class="eyebrow">🔒 Solo para ti</p><h2>Mis mensajes</h2>
-    <form id="inboxForm">
-      <label for="key">Tu llave privada</label>
-      <input id="key" value="${esc(savedKey)}" placeholder="Pega tu llave" autocomplete="off">
-      <button class="primary" type="submit">Leer mis mensajes</button>
-    </form><div id="messages" class="messages"></div>
+  app.innerHTML=`<section>
+    <p class="eyebrow" style="text-align:center">🔒 Solo para ti</p>
+    <h2 style="text-align:center">Mis mensajes</h2>
+    <div class="stage"><div class="msgpop" id="msgPop"><p>🎆</p><small>Toca “Ver mis fuegos”</small></div></div>
+    <div class="controls">
+      <button class="primary" id="playBtn">▶ Ver mis fuegos</button>
+      <button class="ghost" id="allBtn" style="margin-top:0">🎆 Todos juntos</button>
+    </div>
+    <div class="boxwrap">
+      <h3>Tu caja de fuegos</h3>
+      <p class="small" style="text-align:left;margin:0" id="boxCount">Cargando…</p>
+      <div class="firebox" id="fireBox"></div>
+      <p class="small">Toca un fuego de tu caja para volver a ver su mensaje.</p>
+    </div>
+    ${savedKey?"":`<form id="inboxForm" style="margin-top:16px"><label for="key">Tu llave privada</label><input id="key" placeholder="Pega tu llave" autocomplete="off"><button class="primary" type="submit">Leer mis mensajes</button></form>`}
     <a class="btn ghost" href="#/">Volver</a>
   </section>`;
-  const load=async()=>{
-    const box=document.getElementById("messages");box.innerHTML="<p>Cargando…</p>";
-    try{
-      const data=await rpc("get_inbox",{p_code:code,p_owner_key:document.getElementById("key").value.trim()});
-      if(!data.messages.length){box.innerHTML="<p>Todavía no te lanzan fuegos. Comparte tu enlace en tu historia. 🎆</p>";return}
-      box.innerHTML=data.messages.map(m=>`<article class="message">🎆 ${esc(m.message)}<small>De ${esc(m.sender)} · ${esc(m.color)} · ${esc(m.shape)}</small></article>`).join("");
-      finale(6);
-    }catch(err){box.innerHTML=`<p>${esc(err.message)}</p>`}
+  let msgs=[];
+  const pop=document.getElementById("msgPop");
+  const showMsg=m=>{pop.innerHTML=`<p>${esc(m.message)}</p><small>De ${esc(m.sender)} · ${esc(m.color)} · ${esc(m.shape)}</small>`;pop.classList.add("show")};
+  const playOne=(m,delay=0)=>{pop.classList.remove("show");setTimeout(()=>{launchColor(colorHex(m.color),m.shape);setTimeout(()=>showMsg(m),650)},delay)};
+  const renderBox=()=>{
+    const total=Math.max(12,Math.ceil(msgs.length/4)*4);
+    document.getElementById("boxCount").textContent=msgs.length?`Tienes ${msgs.length} fuego${msgs.length===1?"":"s"} guardado${msgs.length===1?"":"s"} 🎆`:"Tu caja está vacía. Comparte tu link en tu historia.";
+    document.getElementById("fireBox").innerHTML=Array.from({length:total},(_,i)=>{
+      const m=msgs[i];
+      return m?`<button class="slot full" data-i="${i}" style="text-shadow:0 0 18px ${colorHex(m.color)}">🎆</button>`:`<div class="slot"></div>`;
+    }).join("");
+    document.querySelectorAll(".slot.full").forEach(b=>b.onclick=()=>playOne(msgs[Number(b.dataset.i)]));
   };
-  document.getElementById("inboxForm").addEventListener("submit",e=>{e.preventDefault();load()});
-  if(savedKey) load();
+  const load=async key=>{
+    try{
+      const data=await rpc("get_inbox",{p_code:code,p_owner_key:key});
+      msgs=data.messages||[];
+      renderBox();
+      if(msgs.length) playOne(msgs[0],500);
+      else pop.innerHTML="<p>Todavía no te lanzan fuegos 🎆</p><small>Comparte tu link en tu historia</small>",pop.classList.add("show");
+    }catch(err){pop.innerHTML=`<p>${esc(err.message)}</p>`;pop.classList.add("show");renderBox()}
+  };
+  document.getElementById("playBtn").onclick=()=>{if(!msgs.length)return;msgs.forEach((m,i)=>playOne(m,i*3000))};
+  document.getElementById("allBtn").onclick=()=>{
+    if(!msgs.length)return;
+    msgs.forEach((m,i)=>setTimeout(()=>launchColor(colorHex(m.color),m.shape),i*220));
+    setTimeout(()=>{pop.innerHTML=`<p>${msgs.length} fuego${msgs.length===1?"":"s"} en tu cielo 🎆</p><small>${msgs.map(m=>esc(m.sender)).join(" · ")}</small>`;pop.classList.add("show")},900);
+  };
+  const form=document.getElementById("inboxForm");
+  if(form) form.addEventListener("submit",e=>{e.preventDefault();load(document.getElementById("key").value.trim())});
+  renderBox();
+  if(savedKey) load(savedKey);
 }
 
 function route(){
