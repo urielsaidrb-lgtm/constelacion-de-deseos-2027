@@ -1,0 +1,173 @@
+(() => {
+"use strict";
+const SUPABASE_URL = "https://pzdnzzdstfwarbaxvdcm.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_JdphIcbHW4YiqJG4UESacA_HUG_xLFh";
+
+const app = document.getElementById("app");
+const toast = document.getElementById("toast");
+const colors = [["dorado","#facc15","🟡 Dorado"],["rosa","#f472b6","🩷 Rosa"],["azul","#38bdf8","🔵 Azul"],["violeta","#a78bfa","🟣 Violeta"],["verde","#34d399","🟢 Verde"],["rojo","#fb7185","🔴 Rojo"]];
+const shapes = [["esfera","✺ Esfera"],["corazon","♥ Corazón"],["anillo","◎ Anillo"],["palma","🌴 Palma"],["estrella","★ Estrella"],["sauce","☂ Sauce"]];
+let selectedColor = "dorado", selectedShape = "esfera";
+
+function showToast(msg){toast.textContent=msg;toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),2800)}
+function esc(v){return String(v??"").replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]))}
+function configured(){return SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length>30}
+async function rpc(fn,args){
+  if(!configured()) throw new Error("Falta conectar la base de datos gratuita.");
+  const headers={apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"};
+  if(SUPABASE_ANON_KEY.startsWith("eyJ")) headers.Authorization=`Bearer ${SUPABASE_ANON_KEY}`;
+  const r=await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`,{method:"POST",headers,body:JSON.stringify(args)});
+  const data=await r.json().catch(()=>null);
+  if(!r.ok) throw new Error((data&&data.message)||"Algo falló. Inténtalo otra vez.");
+  return data;
+}
+function myProfile(){try{return JSON.parse(localStorage.getItem("mi-cielo-2027")||"null")}catch(_){return null}}
+function saveProfile(p){localStorage.setItem("mi-cielo-2027",JSON.stringify(p))}
+function profileLink(code){return `${location.origin}${location.pathname}#/cielo/${code}`}
+
+function home(){
+  const mine=myProfile();
+  app.innerHTML=`<section class="card">
+    <p class="eyebrow">🎆 Año Nuevo 2027</p>
+    <h1>Constelación<br><span>de Deseos</span></h1>
+    <p>Crea tu cielo, publica tu enlace en Instagram y tus amigos te lanzarán fuegos artificiales con mensajes que <strong>solo tú</strong> podrás leer.</p>
+    <div class="countdown-mini" aria-label="Cuenta regresiva para 2027"><div><strong id="cdD">00</strong><span>días</span></div><div><strong id="cdH">00</strong><span>horas</span></div><div><strong id="cdM">00</strong><span>min</span></div><div><strong id="cdS">00</strong><span>seg</span></div></div>
+    <form id="createForm">
+      <label for="name">Tu nombre</label>
+      <input id="name" maxlength="40" required placeholder="Ej. Uriel" autocomplete="name">
+      <label for="skyName">Tu cielo</label>
+      <select id="skyName"><option value="medianoche">Medianoche azul</option><option value="violeta">Violeta</option><option value="aurora">Aurora</option><option value="dorado">Dorado</option></select>
+      <button class="primary" type="submit">✨ Crear mi cielo</button>
+    </form>
+    ${mine?`<a class="btn ghost" href="#/mensajes/${esc(mine.code)}">Leer mis mensajes</a><a class="btn ghost" href="#/cielo/${esc(mine.code)}">Ver mi cielo</a>`:""}
+    <p class="small">Sin cuenta y sin pagar. Tu llave privada se guarda en este celular.</p>
+  </section>`;
+  const tick=()=>{const diff=new Date(2027,0,1)-Date.now();const s=Math.max(0,Math.floor(diff/1000));const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=String(v).padStart(2,"0")};set("cdD",Math.floor(s/86400));set("cdH",Math.floor(s%86400/3600));set("cdM",Math.floor(s%3600/60));set("cdS",s%60)};tick();setInterval(tick,1000);
+  document.getElementById("createForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const btn=e.target.querySelector("button");btn.disabled=true;btn.textContent="Creando tu cielo…";
+    try{
+      const name=document.getElementById("name").value.trim();
+      const sky=document.getElementById("skyName").value;
+      const created=await rpc("create_profile",{p_name:name,p_sky:sky});
+      saveProfile({code:created.code,owner_key:created.owner_key,name});
+      ready(created.code,name);
+      finale(8);
+    }catch(err){showToast(err.message);btn.disabled=false;btn.textContent="✨ Crear mi cielo"}
+  });
+}
+
+function ready(code,name){
+  const link=profileLink(code);
+  app.innerHTML=`<section class="card">
+    <p class="eyebrow">Tu cielo está listo</p>
+    <h2>🎆 ${esc(name)}</h2>
+    <p>Publica este enlace en tu historia de Instagram. Quien entre podrá lanzarte un fuego con un mensaje secreto.</p>
+    <p class="linkbox">${esc(link)}</p>
+    <button class="primary" id="copyLink">Copiar mi enlace</button>
+    <button class="ghost" id="shareLink">Compartir</button>
+    <a class="btn ghost" href="#/cielo/${esc(code)}">Ver cómo lo verán mis amigos</a>
+    <a class="btn ghost" href="#/mensajes/${esc(code)}">Leer mis mensajes</a>
+  </section>`;
+  document.getElementById("copyLink").onclick=async()=>{await navigator.clipboard.writeText(link);showToast("Enlace copiado ✨ Pégalo en tu historia")};
+  document.getElementById("shareLink").onclick=async()=>{
+    const data={title:"Lánzame un fuego 🎆",text:`Soy ${name}. Lánzame un fuego artificial con un mensaje que solo yo veré.`,url:link};
+    if(navigator.share) await navigator.share(data).catch(()=>{});
+    else{await navigator.clipboard.writeText(link);showToast("Enlace copiado ✨")}
+  };
+}
+
+async function profile(code){
+  app.innerHTML=`<section class="card"><p>Cargando este cielo… ✨</p></section>`;
+  let data;
+  try{data=await rpc("get_public_profile",{p_code:code})}catch(err){app.innerHTML=`<section class="card"><h2>Ups</h2><p>${esc(err.message)}</p><a class="btn primary" href="#/">Crear tu cielo</a></section>`;return}
+  if(!data){app.innerHTML=`<section class="card"><h2>Este cielo no existe</h2><p>Revisa el enlace.</p><a class="btn primary big-create" href="#/">Crear tu cielo</a></section>`;return}
+  const count=(data.fireworks||[]).length;
+  app.innerHTML=`<section class="card">
+    <p class="eyebrow">🎆 Constelación de Deseos 2027</p>
+    <h2>Lánzale un fuego a ${esc(data.name)}</h2>
+    <p>Tu mensaje solo lo verá ${esc(data.name)}. Nadie más.</p>
+    <p class="count">✨ Ya tiene ${count} fuego${count===1?"":"s"} en su cielo</p>
+    <form id="sendForm">
+      <label>Color del fuego</label>
+      <div class="choices" id="colorChoices">${colors.map(([v,,label])=>`<button type="button" class="choice ${v===selectedColor?"selected":""}" data-color="${v}">${label}</button>`).join("")}</div>
+      <label>Forma</label>
+      <div class="choices" id="shapeChoices">${shapes.map(([v,label])=>`<button type="button" class="choice ${v===selectedShape?"selected":""}" data-shape="${v}">${label}</button>`).join("")}</div>
+      <label for="message">Tu mensaje secreto</label>
+      <textarea id="message" maxlength="280" rows="3" required placeholder="Escríbele algo bonito para su 2027…"></textarea>
+      <label for="sender">¿Quién lo manda?</label>
+      <input id="sender" maxlength="40" placeholder="Tu nombre o apodo">
+      <button class="primary" type="submit">🎆 Lanzar fuego</button>
+    </form>
+  </section>`;
+  (data.fireworks||[]).slice(-8).forEach((f,i)=>setTimeout(()=>launchColor(colorHex(f.color)),i*450));
+  document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{selectedColor=b.dataset.color;document.querySelectorAll("[data-color]").forEach(x=>x.classList.toggle("selected",x===b));launchColor(colorHex(selectedColor))});
+  document.querySelectorAll("[data-shape]").forEach(b=>b.onclick=()=>{selectedShape=b.dataset.shape;document.querySelectorAll("[data-shape]").forEach(x=>x.classList.toggle("selected",x===b))});
+  document.getElementById("sendForm").addEventListener("submit",async e=>{
+    e.preventDefault();const btn=e.target.querySelector("[type=submit]");btn.disabled=true;btn.textContent="Lanzando…";
+    try{
+      await rpc("send_firework",{p_code:code,p_color:selectedColor,p_shape:selectedShape,p_message:document.getElementById("message").value.trim(),p_sender:document.getElementById("sender").value.trim()});
+      sent(data.name);
+    }catch(err){showToast(err.message);btn.disabled=false;btn.textContent="🎆 Lanzar fuego"}
+  });
+}
+
+function sent(name){
+  finale(14);
+  app.innerHTML=`<section class="card">
+    <p class="eyebrow">🎇 ¡Ya voló!</p>
+    <h2>Tu fuego ya está en el cielo de ${esc(name)}</h2>
+    <p>Tu mensaje quedó guardado solo para ${esc(name)}.</p>
+    <a class="btn primary big-create" href="#/">✨ Crear tu cielo</a>
+    <p class="small">Crea el tuyo, publica tu enlace y recibe tus propios fuegos.</p>
+  </section>`;
+}
+
+async function inbox(code){
+  const mine=myProfile();
+  const savedKey=mine&&mine.code===code?mine.owner_key:"";
+  app.innerHTML=`<section class="card">
+    <p class="eyebrow">🔒 Solo para ti</p><h2>Mis mensajes</h2>
+    <form id="inboxForm">
+      <label for="key">Tu llave privada</label>
+      <input id="key" value="${esc(savedKey)}" placeholder="Pega tu llave" autocomplete="off">
+      <button class="primary" type="submit">Leer mis mensajes</button>
+    </form><div id="messages" class="messages"></div>
+    <a class="btn ghost" href="#/">Volver</a>
+  </section>`;
+  const load=async()=>{
+    const box=document.getElementById("messages");box.innerHTML="<p>Cargando…</p>";
+    try{
+      const data=await rpc("get_inbox",{p_code:code,p_owner_key:document.getElementById("key").value.trim()});
+      if(!data.messages.length){box.innerHTML="<p>Todavía no te lanzan fuegos. Comparte tu enlace en tu historia. 🎆</p>";return}
+      box.innerHTML=data.messages.map(m=>`<article class="message">🎆 ${esc(m.message)}<small>De ${esc(m.sender)} · ${esc(m.color)} · ${esc(m.shape)}</small></article>`).join("");
+      finale(6);
+    }catch(err){box.innerHTML=`<p>${esc(err.message)}</p>`}
+  };
+  document.getElementById("inboxForm").addEventListener("submit",e=>{e.preventDefault();load()});
+  if(savedKey) load();
+}
+
+function route(){
+  const parts=location.hash.replace(/^#\/?/,"").split("/").filter(Boolean);
+  if(parts[0]==="cielo"&&parts[1]) profile(parts[1]);
+  else if(parts[0]==="mensajes"&&parts[1]) inbox(parts[1]);
+  else home();
+}
+window.addEventListener("hashchange",route);
+
+const canvas=document.getElementById("sky"),ctx=canvas.getContext("2d");
+let W=0,H=0,stars=[],rockets=[],particles=[];
+function colorHex(name){const found=colors.find(c=>c[0]===name);return found?found[1]:"#facc15"}
+function resize(){W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);canvas.width=W*d;canvas.height=H*d;canvas.style.width=W+"px";canvas.style.height=H+"px";ctx.setTransform(d,0,0,d,0,0);stars=Array.from({length:150},()=>({x:Math.random()*W,y:Math.random()*H*.9,r:Math.random()*1.4+.3,p:Math.random()*6.28}))}
+function launchColor(color){rockets.push({x:W*(.15+Math.random()*.7),y:H+10,ty:H*(.15+Math.random()*.35),vy:-(H*.014+Math.random()*3),color:color||colors[Math.floor(Math.random()*colors.length)][1],trail:[]})}
+function finale(n){for(let i=0;i<n;i++)setTimeout(()=>launchColor(),i*180)}
+function explode(x,y,color){for(let i=0;i<95;i++){const a=Math.PI*2*i/95,s=1.4+Math.random()*4.6;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,decay:.009+Math.random()*.01,size:1+Math.random()*2,color:Math.random()<.2?colors[Math.floor(Math.random()*colors.length)][1]:color})}}
+function draw(){ctx.clearRect(0,0,W,H);for(const s of stars){s.p+=.02;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.29);ctx.fillStyle=`rgba(255,255,255,${.35+Math.abs(Math.sin(s.p))*.65})`;ctx.fill()}
+rockets=rockets.filter(r=>{r.trail.push([r.x,r.y]);if(r.trail.length>13)r.trail.shift();r.y+=r.vy;r.vy*=.992;ctx.beginPath();r.trail.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.strokeStyle=r.color;ctx.lineWidth=2;ctx.shadowBlur=13;ctx.shadowColor=r.color;ctx.stroke();ctx.shadowBlur=0;if(r.y<=r.ty){explode(r.x,r.y,r.color);return false}return true});
+particles=particles.filter(p=>{p.vx*=.986;p.vy=p.vy*.986+.045;p.x+=p.vx;p.y+=p.vy;p.life-=p.decay;if(p.life<=0)return false;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,6.29);ctx.fillStyle=p.color;ctx.globalAlpha=p.life;ctx.shadowBlur=12;ctx.shadowColor=p.color;ctx.fill();ctx.globalAlpha=1;ctx.shadowBlur=0;return true});
+if(Math.random()<.008)launchColor();requestAnimationFrame(draw)}
+addEventListener("resize",resize);resize();requestAnimationFrame(draw);setTimeout(()=>finale(5),500);
+document.addEventListener("pointerdown",e=>{if(!e.target.closest("button,a,input,textarea,select"))launchColor()});
+route();
+})();
