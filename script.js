@@ -69,30 +69,42 @@ function create(){
   });
 }
 
-function ready(code,name){
+function ready(code,name,sky){
+  applySky(sky||(myProfile()||{}).sky||"sierra");
   const link=profileLink(code);
-  app.innerHTML=`<section class="card">
-    <p class="eyebrow">Tu cielo está listo</p>
-    <h2>🎆 ${esc(name)}</h2>
-    <p>Publica este enlace en tu historia de Instagram. Quien entre podrá lanzarte un fuego con un mensaje secreto.</p>
-    <p class="linkbox">${esc(link)}</p>
-    <button class="primary" id="copyLink">Copiar mi enlace</button>
-    <button class="ghost" id="shareLink">Compartir</button>
-    <a class="btn ghost" href="#/cielo/${esc(code)}">Ver cómo lo verán mis amigos</a>
-    <a class="btn ghost" href="#/mensajes/${esc(code)}">Leer mis mensajes</a>
-    <p class="small">Tu llave privada para leer mensajes desde otro celular. Guárdala y no la compartas:</p>
-    <p class="linkbox">${esc((myProfile()||{}).owner_key||"")}</p>
-    <button class="ghost" id="copyKey">Copiar mi llave privada</button>
+  app.innerHTML=`<section class="hero">
+    <h2>¡Listo, ${esc(name)}!</h2>
+    <p class="sub">Sube la imagen a tu historia y pega tu link.</p>
+    <div class="story"><canvas id="storyCanvas" width="1080" height="1920"></canvas></div>
+    <button class="primary" id="copyLink">⧉ Copiar mi link</button>
+    <button class="ghost" id="saveImg">⬇ Guardar imagen</button>
+    <a class="btn ghost" href="#/mensajes/${esc(code)}">✉ Leer mis mensajes</a>
+    <button class="ghost" id="copyKey">🔑 Mi llave secreta</button>
+    <p class="small">Guarda tu llave secreta en tus notas. No la compartas: con ella se leen tus mensajes.</p>
   </section>`;
-  document.getElementById("copyKey").onclick=async()=>{await navigator.clipboard.writeText((myProfile()||{}).owner_key||"");showToast("Llave copiada 🔒 Guárdala en tus notas")};
-  document.getElementById("copyLink").onclick=async()=>{await navigator.clipboard.writeText(link);showToast("Enlace copiado ✨ Pégalo en tu historia")};
-  document.getElementById("shareLink").onclick=async()=>{
-    const data={title:"Lánzame un fuego 🎆",text:`Soy ${name}. Lánzame un fuego artificial con un mensaje que solo yo veré.`,url:link};
-    if(navigator.share) await navigator.share(data).catch(()=>{});
-    else{await navigator.clipboard.writeText(link);showToast("Enlace copiado ✨")}
+  drawStory(name,sky);
+  document.getElementById("copyLink").onclick=async()=>{await navigator.clipboard.writeText(link);showToast("Link copiado ✨ Pégalo en tu historia")};
+  document.getElementById("copyKey").onclick=async()=>{await navigator.clipboard.writeText((myProfile()||{}).owner_key||"");showToast("Llave copiada 🔑 Guárdala en tus notas")};
+  document.getElementById("saveImg").onclick=()=>{
+    const a=document.createElement("a");a.download="mi-cielo-2027.png";a.href=document.getElementById("storyCanvas").toDataURL("image/png");a.click();showToast("Imagen guardada 🎆 Súbela a tu historia");
   };
 }
-
+function drawStory(name,sky){
+  const c=document.getElementById("storyCanvas");if(!c)return;const x=c.getContext("2d");
+  const img=new Image();img.src=BGS[sky]||"cielo.jpg";
+  img.onload=()=>{
+    const sc=Math.max(1080/img.width,1920/img.height);x.drawImage(img,(1080-img.width*sc)/2,(1920-img.height*sc)/2,img.width*sc,img.height*sc);
+    const g=x.createLinearGradient(0,900,0,1920);g.addColorStop(0,"rgba(2,6,23,0)");g.addColorStop(1,"rgba(2,6,23,.88)");x.fillStyle=g;x.fillRect(0,0,1080,1920);
+    const burst=(cx,cy,color,shape)=>{x.strokeStyle=color;x.lineWidth=5;x.shadowBlur=26;x.shadowColor=color;for(let i=0;i<90;i++){const a=Math.PI*2*i/90;let vx,vy;if(shape==="corazon"){vx=16*Math.pow(Math.sin(a),3)*7;vy=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*7}else if(shape==="flor"){const r=150+Math.sin(a*5)*85;vx=Math.cos(a)*r;vy=Math.sin(a)*r}else{const r=120+Math.random()*190;vx=Math.cos(a)*r;vy=Math.sin(a)*r}x.beginPath();x.moveTo(cx+vx*.55,cy+vy*.55);x.lineTo(cx+vx,cy+vy);x.stroke()}x.shadowBlur=0};
+    burst(540,520,"#f6c453","esfera");burst(255,850,"#f472b6","corazon");burst(825,850,"#2dd4bf","flor");
+    x.textAlign="center";x.fillStyle="#f6c453";x.font="800 40px system-ui";x.fillText("MI CIELO DE AÑO NUEVO",540,1210);
+    x.fillStyle="#fff8ec";x.font="700 92px Georgia";x.fillText("Lánzame un fuego,",540,1330);x.fillText("soy "+name,540,1445);
+    x.font="500 44px system-ui";x.fillText("Tu mensaje solo lo veré yo.",540,1555);
+    x.fillStyle="#fff8ec";x.beginPath();x.roundRect(190,1640,700,104,52);x.fill();
+    x.fillStyle="#241a05";x.font="800 42px system-ui";x.fillText("Toca el link de mi historia",540,1708);
+    x.fillStyle="rgba(255,255,255,.8)";x.font="500 38px system-ui";x.fillText("Elige tu fuego y escríbeme",540,1825);
+  };
+}
 async function profile(code){
   app.innerHTML=`<section class="card"><p>Cargando este cielo… ✨</p></section>`;
   let data;
