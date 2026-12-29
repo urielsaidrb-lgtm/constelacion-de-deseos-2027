@@ -1,0 +1,19 @@
+*{box-sizing:border-box}body{margin:0;min-height:100svh;color:#f8fafc;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(circle at 50% -10%,rgba(56,189,248,.3),transparent 36rem),radial-gradient(circle at 85% 35%,rgba(139,92,246,.28),transparent 28rem),linear-gradient(180deg,#020617,#07122e 55%,#0b1030)}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.app{position:relative;z-index:1;width:min(100%,680px);margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 18px 42px;min-height:100svh;display:flex;flex-direction:column;justify-content:center}
+.card{padding:clamp(24px,6vw,42px);border:1px solid rgba(191,219,254,.22);border-radius:30px;background:rgba(8,18,46,.66);backdrop-filter:blur(20px);box-shadow:0 28px 80px rgba(0,0,0,.35);text-align:center}
+.eyebrow{color:#bae6fd;font-size:.76rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+h1{margin:10px 0;font-size:clamp(2.6rem,12vw,5.2rem);line-height:.95;letter-spacing:-.05em}h1 span{background:linear-gradient(90deg,#fff7ad,#facc15,#f472b6,#a78bfa,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(2rem,9vw,3.2rem);line-height:1.05;margin:8px 0}p{color:#cbd5e1;line-height:1.65}
+form{display:grid;gap:12px;text-align:left;margin-top:22px}label{font-weight:750}input,textarea,select{width:100%;padding:15px 16px;border-radius:16px;border:1px solid rgba(191,219,254,.3);background:rgba(2,6,23,.55);color:#fff;font:inherit;outline:none}input:focus,textarea:focus,select:focus{border-color:#38bdf8;box-shadow:0 0 0 4px rgba(56,189,248,.16)}
+button,.btn{min-height:54px;border-radius:999px;padding:14px 22px;font:inherit;font-weight:850;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.primary{border:0;color:#111827;background:linear-gradient(135deg,#fef08a,#facc15 42%,#fb7185);box-shadow:0 12px 34px rgba(250,204,21,.28);width:100%}
+.ghost{border:1px solid rgba(191,219,254,.25);color:#fff;background:rgba(8,18,46,.55);width:100%;margin-top:12px}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.choice{border:1px solid rgba(191,219,254,.25);background:rgba(2,6,23,.45);color:#fff}.choice.selected{border-color:#facc15;box-shadow:0 0 0 3px rgba(250,204,21,.2)}
+.count{font-size:1.05rem;color:#e0f2fe}.linkbox{word-break:break-all;background:rgba(2,6,23,.55);border:1px dashed rgba(250,204,21,.5);padding:14px;border-radius:16px;color:#fde68a}
+.messages{display:grid;gap:12px;text-align:left;margin-top:20px}.message{padding:16px;border-radius:18px;background:rgba(255,255,255,.07);line-height:1.55}.message small{display:block;color:#bae6fd;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:24px;z-index:5;transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:.22s;background:rgba(2,6,23,.92);border:1px solid rgba(191,219,254,.25);padding:13px 18px;border-radius:999px;max-width:calc(100vw - 36px);text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}
+.small{font-size:.9rem;color:#94a3b8}.big-create{font-size:1.25rem;min-height:68px;margin-top:18px}
+.countdown-mini{display:flex;justify-content:center;gap:8px;margin:18px 0 4px}.countdown-mini div{min-width:62px;padding:10px 6px;border:1px solid rgba(191,219,254,.22);border-radius:16px;background:rgba(2,6,23,.42)}.countdown-mini strong{display:block;font-size:1.35rem}.countdown-mini span{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:#bae6fd}
+body{background-image:linear-gradient(180deg,rgba(2,6,23,.18),rgba(2,6,23,.52) 58%,rgba(2,6,23,.88)),url("https://wallpapershome.com/images/pages/pic_v/3950.jpg");background-size:cover;background-position:center top;background-attachment:fixed}
+.card{background:linear-gradient(160deg,rgba(3,10,32,.58),rgba(24,12,58,.5));border-color:rgba(255,255,255,.2)}
