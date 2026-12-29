@@ -192,20 +192,20 @@ window.addEventListener("hashchange",route);
 const canvas=document.getElementById("sky"),ctx=canvas.getContext("2d");
 let W=0,H=0,stars=[],rockets=[],particles=[],flashes=[];
 function colorHex(name){const found=colors.find(c=>c[0]===name);return found?found[1]:"#facc15"}
-function resize(){W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);canvas.width=W*d;canvas.height=H*d;canvas.style.width=W+"px";canvas.style.height=H+"px";ctx.setTransform(d,0,0,d,0,0);stars=Array.from({length:150},()=>({x:Math.random()*W,y:Math.random()*H*.9,r:Math.random()*1.4+.3,p:Math.random()*6.28}))}
-function launchColor(color,shape){rockets.push({x:W*(.15+Math.random()*.7),y:H+10,ty:H*(.15+Math.random()*.35),vy:-(H*.014+Math.random()*3),color:color||colors[Math.floor(Math.random()*colors.length)][1],shape:shape||"esfera",trail:[]})}
-function finale(n){for(let i=0;i<n;i++)setTimeout(()=>launchColor(),i*180)}
-function explode(x,y,color,shape){if(audioCtx)pop();flashes.push({x,y,r:10,life:1,color});const n=170;for(let i=0;i<n;i++){const a=Math.PI*2*i/n;let vx,vy,decay=.009+Math.random()*.01;
-if(shape==="corazon"){const t=a;vx=16*Math.pow(Math.sin(t),3)*.22;vy=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*.22}
-else if(shape==="anillo"){vx=Math.cos(a)*4.4;vy=Math.sin(a)*4.4}
-else if(shape==="estrella"){const sp=(i%2?2.2:5.2);vx=Math.cos(a)*sp;vy=Math.sin(a)*sp}
-else if(shape==="palma"){vx=Math.cos(a)*(2+Math.random()*2.6);vy=Math.sin(a)*2.4-2.6;decay=.006+Math.random()*.006}
-else if(shape==="sauce"){vx=Math.cos(a)*(1+Math.random()*2.4);vy=Math.sin(a)*1.6-1.2;decay=.004+Math.random()*.005}
-else{const sp=1.4+Math.random()*4.6;vx=Math.cos(a)*sp;vy=Math.sin(a)*sp}
+function resize(){W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,1.5);canvas.width=W*d;canvas.height=H*d;canvas.style.width=W+"px";canvas.style.height=H+"px";ctx.setTransform(d,0,0,d,0,0);stars=Array.from({length:110},()=>({x:Math.random()*W,y:Math.random()*H*.9,r:Math.random()*1.4+.3,p:Math.random()*6.28}))}
+function launchColor(color,shape){rockets.push({x:W*(.15+Math.random()*.7),y:H+10,ty:H*(.15+Math.random()*.35),vy:-(H*.024+Math.random()*4),color:color||colors[Math.floor(Math.random()*colors.length)][1],shape:shape||"esfera",trail:[]})}
+function finale(n){for(let i=0;i<n;i++)setTimeout(()=>launchColor(),i*120)}
+function explode(x,y,color,shape){if(audioCtx)pop();flashes.push({x,y,r:10,life:1,color});const n=140;for(let i=0;i<n;i++){const a=Math.PI*2*i/n;let vx,vy,decay=.015+Math.random()*.014;
+if(shape==="corazon"){const t=a;vx=16*Math.pow(Math.sin(t),3)*.34;vy=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*.34}
+else if(shape==="anillo"){vx=Math.cos(a)*6.6;vy=Math.sin(a)*6.6}
+else if(shape==="estrella"){const sp=(i%2?3.4:7.8);vx=Math.cos(a)*sp;vy=Math.sin(a)*sp}
+else if(shape==="palma"){vx=Math.cos(a)*(3+Math.random()*3.8);vy=Math.sin(a)*3.6-3.8;decay=.010+Math.random()*.009}
+else if(shape==="sauce"){vx=Math.cos(a)*(1.6+Math.random()*3.6);vy=Math.sin(a)*2.4-1.8;decay=.007+Math.random()*.008}
+else{const sp=2.2+Math.random()*6.8;vx=Math.cos(a)*sp;vy=Math.sin(a)*sp}
 particles.push({x,y,vx,vy,life:1,decay,size:1+Math.random()*2,color:Math.random()<.15?colors[Math.floor(Math.random()*colors.length)][1]:color})}}
 function draw(){ctx.clearRect(0,0,W,H);for(const s of stars){s.p+=.02;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.29);ctx.fillStyle=`rgba(255,255,255,${.35+Math.abs(Math.sin(s.p))*.65})`;ctx.fill()}
-rockets=rockets.filter(r=>{r.trail.push([r.x,r.y]);if(r.trail.length>13)r.trail.shift();r.y+=r.vy;r.vy*=.992;ctx.beginPath();r.trail.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.strokeStyle=r.color;ctx.lineWidth=2;ctx.shadowBlur=13;ctx.shadowColor=r.color;ctx.stroke();ctx.shadowBlur=0;if(r.y<=r.ty){explode(r.x,r.y,r.color,r.shape);return false}return true});
-ctx.globalCompositeOperation='lighter';flashes=flashes.filter(f=>{f.r+=9;f.life-=.06;if(f.life<=0)return false;const g=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r);g.addColorStop(0,f.color);g.addColorStop(1,'transparent');ctx.globalAlpha=f.life*.35;ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.29);ctx.fill();ctx.globalAlpha=1;return true});particles=particles.filter(p=>{const px=p.x,py=p.y;p.vx*=.986;p.vy=p.vy*.986+.045;p.x+=p.vx;p.y+=p.vy;p.life-=p.decay;if(p.life<=0)return false;ctx.beginPath();ctx.moveTo(px-p.vx*2.4,py-p.vy*2.4);ctx.lineTo(p.x,p.y);ctx.strokeStyle=p.color;ctx.lineWidth=p.size;ctx.lineCap='round';ctx.globalAlpha=Math.max(0,p.life)*(Math.random()<.12?.25:1);ctx.shadowBlur=14;ctx.shadowColor=p.color;ctx.stroke();ctx.globalAlpha=1;ctx.shadowBlur=0;return true});ctx.globalCompositeOperation='source-over';
+rockets=rockets.filter(r=>{r.trail.push([r.x,r.y]);if(r.trail.length>13)r.trail.shift();r.y+=r.vy;r.vy*=.996;ctx.beginPath();r.trail.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.strokeStyle=r.color;ctx.lineWidth=2;ctx.shadowBlur=6;ctx.shadowColor=r.color;ctx.stroke();ctx.shadowBlur=0;if(r.y<=r.ty){explode(r.x,r.y,r.color,r.shape);return false}return true});
+ctx.globalCompositeOperation='lighter';flashes=flashes.filter(f=>{f.r+=15;f.life-=.09;if(f.life<=0)return false;const g=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r);g.addColorStop(0,f.color);g.addColorStop(1,'transparent');ctx.globalAlpha=f.life*.35;ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.29);ctx.fill();ctx.globalAlpha=1;return true});particles=particles.filter(p=>{const px=p.x,py=p.y;p.vx*=.978;p.vy=p.vy*.978+.075;p.x+=p.vx;p.y+=p.vy;p.life-=p.decay;if(p.life<=0)return false;ctx.beginPath();ctx.moveTo(px-p.vx*2.4,py-p.vy*2.4);ctx.lineTo(p.x,p.y);ctx.strokeStyle=p.color;ctx.lineWidth=p.size;ctx.lineCap='round';ctx.globalAlpha=Math.max(0,p.life)*(Math.random()<.12?.25:1);ctx.stroke();ctx.globalAlpha=1;ctx.shadowBlur=0;return true});ctx.globalCompositeOperation='source-over';
 if(Math.random()<.016)launchColor();requestAnimationFrame(draw)}
 addEventListener("resize",resize);resize();requestAnimationFrame(draw);setTimeout(()=>finale(9),400);
 let audioCtx=null,soundOn=true;
