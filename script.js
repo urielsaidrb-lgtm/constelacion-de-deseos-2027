@@ -1,9 +1,12 @@
 (() => {
 "use strict";
+// Se llenan una sola vez con los datos públicos del proyecto gratuito de Supabase.
 const SUPABASE_URL = "https://pzdnzzdstfwarbaxvdcm.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_JdphIcbHW4YiqJG4UESacA_HUG_xLFh";
 
 const app = document.getElementById("app");
+const tint=document.createElement("div");tint.style.cssText="position:fixed;inset:0;z-index:0;pointer-events:none;transition:background 1s";document.body.appendChild(tint);
+function applySky(sky){const t={medianoche:"rgba(8,30,90,.10)",violeta:"rgba(109,40,217,.28)",aurora:"rgba(16,185,129,.20)",dorado:"rgba(245,158,11,.20)"};tint.style.background=`radial-gradient(circle at 50% 20%, ${t[sky]||t.medianoche}, transparent 70%)`}
 const toast = document.getElementById("toast");
 const colors = [["dorado","#facc15","🟡 Dorado"],["rosa","#f472b6","🩷 Rosa"],["azul","#38bdf8","🔵 Azul"],["violeta","#a78bfa","🟣 Violeta"],["verde","#34d399","🟢 Verde"],["rojo","#fb7185","🔴 Rojo"]];
 const shapes = [["esfera","✺ Esfera"],["corazon","♥ Corazón"],["anillo","◎ Anillo"],["palma","🌴 Palma"],["estrella","★ Estrella"],["sauce","☂ Sauce"]];
@@ -26,6 +29,7 @@ function saveProfile(p){localStorage.setItem("mi-cielo-2027",JSON.stringify(p))}
 function profileLink(code){return `${location.origin}${location.pathname}#/cielo/${code}`}
 
 function home(){
+  applySky("medianoche");
   const mine=myProfile();
   app.innerHTML=`<section class="card">
     <p class="eyebrow">🎆 Año Nuevo 2027</p>
@@ -68,7 +72,11 @@ function ready(code,name){
     <button class="ghost" id="shareLink">Compartir</button>
     <a class="btn ghost" href="#/cielo/${esc(code)}">Ver cómo lo verán mis amigos</a>
     <a class="btn ghost" href="#/mensajes/${esc(code)}">Leer mis mensajes</a>
+    <p class="small">Tu llave privada para leer mensajes desde otro celular. Guárdala y no la compartas:</p>
+    <p class="linkbox">${esc((myProfile()||{}).owner_key||"")}</p>
+    <button class="ghost" id="copyKey">Copiar mi llave privada</button>
   </section>`;
+  document.getElementById("copyKey").onclick=async()=>{await navigator.clipboard.writeText((myProfile()||{}).owner_key||"");showToast("Llave copiada 🔒 Guárdala en tus notas")};
   document.getElementById("copyLink").onclick=async()=>{await navigator.clipboard.writeText(link);showToast("Enlace copiado ✨ Pégalo en tu historia")};
   document.getElementById("shareLink").onclick=async()=>{
     const data={title:"Lánzame un fuego 🎆",text:`Soy ${name}. Lánzame un fuego artificial con un mensaje que solo yo veré.`,url:link};
@@ -82,6 +90,7 @@ async function profile(code){
   let data;
   try{data=await rpc("get_public_profile",{p_code:code})}catch(err){app.innerHTML=`<section class="card"><h2>Ups</h2><p>${esc(err.message)}</p><a class="btn primary" href="#/">Crear tu cielo</a></section>`;return}
   if(!data){app.innerHTML=`<section class="card"><h2>Este cielo no existe</h2><p>Revisa el enlace.</p><a class="btn primary big-create" href="#/">Crear tu cielo</a></section>`;return}
+  applySky(data.sky);
   const count=(data.fireworks||[]).length;
   app.innerHTML=`<section class="card">
     <p class="eyebrow">🎆 Constelación de Deseos 2027</p>
@@ -100,9 +109,9 @@ async function profile(code){
       <button class="primary" type="submit">🎆 Lanzar fuego</button>
     </form>
   </section>`;
-  (data.fireworks||[]).slice(-8).forEach((f,i)=>setTimeout(()=>launchColor(colorHex(f.color)),i*450));
-  document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{selectedColor=b.dataset.color;document.querySelectorAll("[data-color]").forEach(x=>x.classList.toggle("selected",x===b));launchColor(colorHex(selectedColor))});
-  document.querySelectorAll("[data-shape]").forEach(b=>b.onclick=()=>{selectedShape=b.dataset.shape;document.querySelectorAll("[data-shape]").forEach(x=>x.classList.toggle("selected",x===b))});
+  (data.fireworks||[]).slice(-8).forEach((f,i)=>setTimeout(()=>launchColor(colorHex(f.color),f.shape),i*450));
+  document.querySelectorAll("[data-color]").forEach(b=>b.onclick=()=>{selectedColor=b.dataset.color;document.querySelectorAll("[data-color]").forEach(x=>x.classList.toggle("selected",x===b));launchColor(colorHex(selectedColor),selectedShape)});
+  document.querySelectorAll("[data-shape]").forEach(b=>b.onclick=()=>{selectedShape=b.dataset.shape;launchColor(colorHex(selectedColor),selectedShape);document.querySelectorAll("[data-shape]").forEach(x=>x.classList.toggle("selected",x===b))});
   document.getElementById("sendForm").addEventListener("submit",async e=>{
     e.preventDefault();const btn=e.target.querySelector("[type=submit]");btn.disabled=true;btn.textContent="Lanzando…";
     try{
@@ -156,15 +165,23 @@ function route(){
 }
 window.addEventListener("hashchange",route);
 
+// Fuegos artificiales en Canvas
 const canvas=document.getElementById("sky"),ctx=canvas.getContext("2d");
 let W=0,H=0,stars=[],rockets=[],particles=[];
 function colorHex(name){const found=colors.find(c=>c[0]===name);return found?found[1]:"#facc15"}
 function resize(){W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,2);canvas.width=W*d;canvas.height=H*d;canvas.style.width=W+"px";canvas.style.height=H+"px";ctx.setTransform(d,0,0,d,0,0);stars=Array.from({length:150},()=>({x:Math.random()*W,y:Math.random()*H*.9,r:Math.random()*1.4+.3,p:Math.random()*6.28}))}
-function launchColor(color){rockets.push({x:W*(.15+Math.random()*.7),y:H+10,ty:H*(.15+Math.random()*.35),vy:-(H*.014+Math.random()*3),color:color||colors[Math.floor(Math.random()*colors.length)][1],trail:[]})}
+function launchColor(color,shape){rockets.push({x:W*(.15+Math.random()*.7),y:H+10,ty:H*(.15+Math.random()*.35),vy:-(H*.014+Math.random()*3),color:color||colors[Math.floor(Math.random()*colors.length)][1],shape:shape||"esfera",trail:[]})}
 function finale(n){for(let i=0;i<n;i++)setTimeout(()=>launchColor(),i*180)}
-function explode(x,y,color){for(let i=0;i<95;i++){const a=Math.PI*2*i/95,s=1.4+Math.random()*4.6;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,decay:.009+Math.random()*.01,size:1+Math.random()*2,color:Math.random()<.2?colors[Math.floor(Math.random()*colors.length)][1]:color})}}
+function explode(x,y,color,shape){const n=110;for(let i=0;i<n;i++){const a=Math.PI*2*i/n;let vx,vy,decay=.009+Math.random()*.01;
+if(shape==="corazon"){const t=a;vx=16*Math.pow(Math.sin(t),3)*.22;vy=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*.22}
+else if(shape==="anillo"){vx=Math.cos(a)*4.4;vy=Math.sin(a)*4.4}
+else if(shape==="estrella"){const sp=(i%2?2.2:5.2);vx=Math.cos(a)*sp;vy=Math.sin(a)*sp}
+else if(shape==="palma"){vx=Math.cos(a)*(2+Math.random()*2.6);vy=Math.sin(a)*2.4-2.6;decay=.006+Math.random()*.006}
+else if(shape==="sauce"){vx=Math.cos(a)*(1+Math.random()*2.4);vy=Math.sin(a)*1.6-1.2;decay=.004+Math.random()*.005}
+else{const sp=1.4+Math.random()*4.6;vx=Math.cos(a)*sp;vy=Math.sin(a)*sp}
+particles.push({x,y,vx,vy,life:1,decay,size:1+Math.random()*2,color:Math.random()<.15?colors[Math.floor(Math.random()*colors.length)][1]:color})}}
 function draw(){ctx.clearRect(0,0,W,H);for(const s of stars){s.p+=.02;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.29);ctx.fillStyle=`rgba(255,255,255,${.35+Math.abs(Math.sin(s.p))*.65})`;ctx.fill()}
-rockets=rockets.filter(r=>{r.trail.push([r.x,r.y]);if(r.trail.length>13)r.trail.shift();r.y+=r.vy;r.vy*=.992;ctx.beginPath();r.trail.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.strokeStyle=r.color;ctx.lineWidth=2;ctx.shadowBlur=13;ctx.shadowColor=r.color;ctx.stroke();ctx.shadowBlur=0;if(r.y<=r.ty){explode(r.x,r.y,r.color);return false}return true});
+rockets=rockets.filter(r=>{r.trail.push([r.x,r.y]);if(r.trail.length>13)r.trail.shift();r.y+=r.vy;r.vy*=.992;ctx.beginPath();r.trail.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.strokeStyle=r.color;ctx.lineWidth=2;ctx.shadowBlur=13;ctx.shadowColor=r.color;ctx.stroke();ctx.shadowBlur=0;if(r.y<=r.ty){explode(r.x,r.y,r.color,r.shape);return false}return true});
 particles=particles.filter(p=>{p.vx*=.986;p.vy=p.vy*.986+.045;p.x+=p.vx;p.y+=p.vy;p.life-=p.decay;if(p.life<=0)return false;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,6.29);ctx.fillStyle=p.color;ctx.globalAlpha=p.life;ctx.shadowBlur=12;ctx.shadowColor=p.color;ctx.fill();ctx.globalAlpha=1;ctx.shadowBlur=0;return true});
 if(Math.random()<.008)launchColor();requestAnimationFrame(draw)}
 addEventListener("resize",resize);resize();requestAnimationFrame(draw);setTimeout(()=>finale(5),500);
